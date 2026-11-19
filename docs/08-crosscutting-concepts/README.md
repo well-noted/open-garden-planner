@@ -10612,3 +10612,34 @@ any machine: `tests/integration/test_sun_overlay_cache.py` (including `TestTimel
 `tests/integration/test_sprite_cache_teardown.py`, `TestPanIsCheap` and
 `TestALargeViewportKeepsItsSprites` in `tests/integration/test_canvas_sharpness.py`
 and `TestViewportChangesDoNotRender` in `tests/unit/test_minimap_widget.py`.
+
+## 8.38 Species data: Arizona set and the USDA import
+
+- **Shape.** Records tagged `regions: ["arizona_lower_desert"]` extend the bundled DB with
+  the optional keys `regions`, `uncertain_fields` and `notes`; nothing reads them yet, the
+  species lookup and calendar paths are unchanged. A record's `uncertain_fields` must name
+  keys the record has (`tests/unit/test_arizona_species.py`).
+- **Calendar.** Weeks are relative to the last spring frost; the Arizona vegetables assume
+  about 10 Feb. One window per task means no second (fall) sowing: it is in `notes`.
+- **Import.** `scripts/import_usda_species.py` (offline tests in
+  `tests/unit/test_import_usda_species.py`): dry run by default, `--write` rewrites the file
+  in its own LF/2-space format. Hand-curated keys are never overwritten; only the
+  `usda_*` keys are import-owned. Sources, terms and what each does not provide:
+  `resources/data/PROVENANCE.md`.
+- **Adding species moves pinned numbers.** The sprite-resolution golden
+  (`scripts/make_sprite_resolution_golden.py`), the counts in `test_plant_art.py` and the
+  harness figures quoted in the ADR and pitfall docs (`test_retracted_figures.py`) all
+  derive from the species count; regenerate or update them in the same change.
+
+- **First import (2026-11-20).** The only public static download is the Complete PLANTS
+  Checklist (`plantlst.txt`: symbol, name, family, no duration/habit/native), so
+  `--plants-csv plantlst.txt --write` added `usda_symbol` to 149 of 159 species and changed
+  nothing else. Duration, habit, native status and state presence are not downloadable as
+  static files (state lists are NRCS-only; the rest sits behind the undocumented
+  `plantsservices` API), and GRIN has no bulk file. Check a rewrite with a before/after
+  key diff: only `usda_*`, `family`, `genus` and `cycle` may differ.
+- **Adding species moves pinned numbers.** The sprite-resolution golden
+  (`scripts/make_sprite_resolution_golden.py`), the counts in `test_plant_art.py` and the
+  harness figures quoted in the ADR and pitfall docs (`test_retracted_figures.py`) all
+  derive from the species count; regenerate or update them in the same change.
+

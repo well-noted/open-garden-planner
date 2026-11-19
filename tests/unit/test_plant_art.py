@@ -268,7 +268,7 @@ def test_the_norway_maple_is_green_and_the_japanese_one_red() -> None:
 class TestResolution:
     def test_the_golden_covers_the_whole_sprite_set(self) -> None:
         answers = {sprite for *_rest, sprite in GOLDEN_ROWS if sprite}
-        assert len(GOLDEN_ROWS) == 1658 and len(answers) == 126
+        assert len(GOLDEN_ROWS) == 1820 and len(answers) == 126
         assert any(sprite is None for *_rest, sprite in GOLDEN_ROWS)
 
     @pytest.mark.parametrize("available", [None, _file_exists, resolve.has_recipe],
@@ -291,7 +291,7 @@ class TestResolution:
         exactly the committed rows."""
         script = _load_golden_script()
         assert script.golden_text() == GOLDEN.read_text(encoding="utf-8")
-        assert len(script.cases()) == len(GOLDEN_ROWS) == 1658
+        assert len(script.cases()) == len(GOLDEN_ROWS) == 1820
 
     def test_a_false_friend_of_a_culm_is_not_a_culm(self) -> None:
         """#967: a bare "bamboo" key drew Nandina and Dracaena as culms (rule 2).
@@ -663,10 +663,19 @@ class TestTheNameIsMatchedAsAWholeName:
             ("Windmill Palm", "PERENNIAL", "categories/flowering_perennial", "categories/palm"),
             ("Windmill Palm", "SHRUB", "categories/spreading_shrub", "categories/palm"),
             ("Windmill Palm", "TREE", "categories/round_deciduous", "categories/palm"),
+            ("Prickly Pear", "PERENNIAL", "species/pea", "species/pear_tree"),
+            ("Prickly Pear", "SHRUB", "species/pea", "species/pear_tree"),
+            ("Prickly Pear", "TREE", "species/pea", "species/pear_tree"),
+            ("Cowpea", "PERENNIAL", "species/pea", "categories/flowering_perennial"),
+            ("Cowpea", "SHRUB", "species/pea", "categories/spreading_shrub"),
+            ("Cowpea", "TREE", "species/pea", "categories/round_deciduous"),
+            ("Roselle", "PERENNIAL", "species/rose", "categories/flowering_perennial"),
+            ("Roselle", "SHRUB", "species/rose", "categories/spreading_shrub"),
+            ("Roselle", "TREE", "species/rose", "categories/round_deciduous"),
         ]
 
     def test_the_change_is_small_and_measured(self) -> None:
-        """92 of the golden's 1,624 answers change, and 52 distinct (name, before,
+        """98 of the golden's 1,820 answers change, and 57 distinct (name, before,
         after) triples are involved: 80 / 41 until #940 added its five species —
         the two category aliases, the new sprites' own file stems, and "palm",
         which the old substring rule would draw as the Japanese maple (it is
@@ -674,8 +683,8 @@ class TestTheNameIsMatchedAsAWholeName:
         deliberate act with a visible number attached."""
         script = _load_golden_script()
         rows = script.legacy_diff()
-        assert len(rows) == 92
-        assert len({(name, was, now) for name, _kind, _cat, was, now in rows}) == 52
+        assert len(rows) == 98
+        assert len({(name, was, now) for name, _kind, _cat, was, now in rows}) == 57
 
     def test_recipe_for_and_resolve_recipe(self) -> None:
         assert recipe_for(SpriteRef("species", "tomato")) is recipes.SPECIES["tomato"]
@@ -692,7 +701,7 @@ class TestTheNameIsMatchedAsAWholeName:
         from open_garden_planner.core.object_types import ObjectType
 
         plants = json.loads(BUNDLED.read_text(encoding="utf-8"))["plants"]
-        assert len(plants) == 123
+        assert len(plants) == 164
         species_sprites = 0
         for record in plants:
             name = record["common_name"]
@@ -705,7 +714,7 @@ class TestTheNameIsMatchedAsAWholeName:
                 assert path is not None
                 assert (path.parent.name, path.stem) == (sprite.group, sprite.name), name
             species_sprites += resolved[0].group == "species"
-        assert species_sprites == 107  # the other 16 take a category recipe
+        assert species_sprites == 113  # the other 51 take a category recipe
 
 
 class TestTraits3D:
