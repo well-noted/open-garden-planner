@@ -236,6 +236,16 @@ class AgentProviders:
             species. Takes ``(item_id, species, apply_database_size)``; runs one
             undoable ``ApplySpeciesCommand`` and returns a plain
             ``WriteResult``-shaped dict.
+        get_georeference: **Read.** The plan's georeference anchor (or ``configured:
+            false``), the canvas corners in (lat, lon) and the conversion status.
+        set_georeference: **Write.** Sets or clears (``None``) the plan's georeference;
+            exactly one undoable ``SetGeoreferenceCommand``.
+        calibrate_georeference: **Write.** Fits ground-control pairs onto the georeference
+            (1 point = translation, 2 = similarity, >= 3 = least-squares affine) and
+            reports per-point residuals in cm; one undoable ``SetGeoreferenceCommand``.
+            The fit is locked to the plan's north angle at that moment
+            (``fit_north_angle_deg``); a bare plan starts at ``rotation_deg`` 0, as
+            ``set_georeference`` does.
         set_parent_bed: **Write (D2.3).** Links a plant to a bed, or detaches it
             when ``bed_id`` is ``None`` — a link change only, the plant does not
             move. Takes ``(item_id, bed_id)``; runs one undoable
@@ -404,3 +414,10 @@ class AgentProviders:
         dict[str, Any],
     ] | None = None
     plan_date: Callable[[], str] | None = None
+    # Georeference (WGS84 <-> scene cm). Optional so a bundle built without them still
+    # serves everything else; a tool whose provider is None says so.
+    get_georeference: Callable[[], dict[str, Any]] | None = None
+    # (georeference dict or None to clear) -> one SetGeoreferenceCommand.
+    set_georeference: Callable[[dict[str, Any] | None], dict[str, Any]] | None = None
+    # (control_points, append) -> one SetGeoreferenceCommand + the per-point residuals.
+    calibrate_georeference: Callable[[list[dict[str, Any]], bool], dict[str, Any]] | None = None

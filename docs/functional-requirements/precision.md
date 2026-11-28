@@ -1,6 +1,6 @@
 ---
 title: "Precision"
-prefixes: ["FR-SNAP", "FR-INPUT", "FR-REF", "FR-MEAS"]
+prefixes: ["FR-SNAP", "FR-INPUT", "FR-REF", "FR-MEAS", "FR-GEO"]
 ---
 
 # Precision
@@ -63,3 +63,12 @@ prefixes: ["FR-SNAP", "FR-INPUT", "FR-REF", "FR-MEAS"]
 - **FR-MEAS-08**: The unit profile is per quantity: **length** (and the canvas), **area**, **volume**, **temperature**, **precipitation** and **harvest mass** each follow Metric or Imperial independently. Preferences offers the presets **Metric**, **Imperial (US)**, **Canada (mixed)** and **Custom**; choosing a single quantity row makes the profile Custom. The legacy `units/system` setting still reads as one system for every quantity; the profile is stored additively in `units/profile` and the six `units/<quantity>` keys, and a plan file never stores a display unit.
 - **FR-MEAS-09**: Temperature is stored and computed in Celsius and displayed in °C or °F; precipitation is stored in millimetres and displayed in mm or in (at least two decimals, so a drizzle is not `0.0 in`); a new harvest entry offers kg or lb from the mass profile, while each saved harvest record keeps the unit it was entered in and that unit remains its aggregation key (totals never mix units; ADR-081). Weather panels, frost-alert thresholds, germination temperatures, generated frost-task titles and the harvest entry's default unit follow the profile, in the UI language's number format. Temperature fields accept an explicit °C/°F unit in either system (with bare entries using the active system); `core.units` also provides explicit-unit parsers (`parse_precipitation`, `parse_mass`) for precipitation and mass. A live switch refreshes all display surfaces (including canvas/3D area readouts, status bar, weather and calendar dashboard) without reopening the plan.
 - **FR-MEAS-10**: **Canada (mixed)** is the recorded provisional preset: length and area imperial (feet/inches, ft²), volume, temperature, precipitation and harvest mass metric. Changing any row makes a Custom profile. Its defaults are revisited when Canadian users' feedback is available (ADR-081).
+
+## Plan georeference
+
+- **FR-GEO-01**: A plan can hold one georeference: the GPS position of a scene point, the plan scale and rotation, and optional ground-control points. It is stored as `metadata.georeference` in the `.ogp` file (additive; no `FILE_VERSION` bump) and read tolerantly: an unreadable value opens the plan with none.
+- **FR-GEO-02**: `gps_to_scene` and `scene_to_gps` convert between WGS84 and scene cm with the plan's north angle applied (+x east, +y north on a north-up plan); they are exact inverses to a tenth of a millimetre over a property.
+- **FR-GEO-03**: Calibration with 1 point locks the translation, 2 fit a similarity, 3 or more a least-squares affine; the residual of every point is reported in cm. Collinear, duplicate and over-64 point sets are refused. A calibration locks to the plan's north angle at fit time (`fit_north_angle_deg`); later north changes do not move it. Conversions that overflow to a non-finite number are refused.
+- **FR-GEO-04**: Importing a satellite background binds the georeference automatically (picture centre = canvas centre); a plan that already has a different one asks first. Binding the georeference is one undo step; the picture and the canvas resize are not on the undo stack, and undo reverts only the georeference (the status bar says so).
+- **FR-GEO-05**: Agent: `get_georeference` (read) returns the anchor, the canvas corners and extent in lat/lon and the calibration state, or `configured: false`, plus `fit_north_angle_deg` / `north_locked`. `set_georeference` and `calibrate_georeference` (write-gated) are one `SetGeoreferenceCommand` each; non-finite, boolean and out-of-range inputs are refused before any change.
+- **FR-GEO-06**: `new_plan` and "New" clear the georeference; a season copy keeps it.

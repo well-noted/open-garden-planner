@@ -22,6 +22,7 @@ from scripts.translation_gate_translations import TRANSLATIONS as _GATE_TRANSLAT
 from scripts.translations_examples import DE as _EXAMPLES_TRANSLATIONS
 from scripts.translations_exports import DE as _EXPORTS_TRANSLATIONS
 from scripts.translations_f4 import DE as _F4_TRANSLATIONS
+from scripts.translations_georeference import DE as _GEOREFERENCE_TRANSLATIONS
 from scripts.translations_l2 import DE as _L2_TRANSLATIONS
 from scripts.translations_l4 import DE as _L4_TRANSLATIONS
 from scripts.translations_l5 import DE as _L5_TRANSLATIONS
@@ -3625,6 +3626,10 @@ for _ctx, _strings in _EXPORTS_TRANSLATIONS.items():
 
 # ── Examples' showcase state: status line, empty seed inventory, folded sun rows (#795) ──
 for _ctx, _strings in _EXAMPLES_TRANSLATIONS.items():
+    TRANSLATIONS.setdefault(_ctx, {}).update(_strings)
+
+# ── The plan georeference (#1041) ──
+for _ctx, _strings in _GEOREFERENCE_TRANSLATIONS.items():
     TRANSLATIONS.setdefault(_ctx, {}).update(_strings)
 
 # ── The key of the hours-of-sun map (#794) ──

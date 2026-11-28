@@ -2943,6 +2943,72 @@ class AgentHost:
         }
 
 
+    # --- georeference ----------------------------------------------------------
+
+    def _agent_get_georeference(self) -> dict[str, Any]:
+        """The georeference read view ON the Qt main thread (for the server)."""
+        host = self._host
+        return host._agent_bridge.run_on_main(host._do_agent_get_georeference)
+
+    def _do_agent_get_georeference(self) -> dict[str, Any]:
+        host = self._host
+        from open_garden_planner.agent_api.geo_tools import georeference_view
+
+        pm = host._project_manager
+        rect = host.canvas_scene.canvas_rect
+        return georeference_view(pm.georeference, pm.north_angle_deg, rect.width(), rect.height())
+
+    def _agent_set_georeference(self, georef: dict[str, Any] | None) -> dict[str, Any]:
+        """Set/clear the georeference ON the Qt main thread (for the server)."""
+        host = self._host
+        return host._agent_bridge.run_on_main(lambda: host._do_agent_set_georeference(georef))
+
+    def _do_agent_set_georeference(self, georef: dict[str, Any] | None) -> dict[str, Any]:
+        """Main-thread body of ``set_georeference`` - ONE undoable ``SetGeoreferenceCommand``."""
+        host = self._host
+        from open_garden_planner.core.commands import SetGeoreferenceCommand
+
+        pm = host._project_manager
+        cmd = SetGeoreferenceCommand(pm, georef)  # validates before anything is touched
+        if pm.georeference == cmd._new:
+            raise ValueError("the plan already has this georeference; nothing to change.")
+        host.canvas_view.command_manager.execute(cmd)
+        return {
+            "action": "clear_georeference" if georef is None else "set_georeference",
+            "undo_description": cmd.description,
+            "georeference": None if pm.georeference is None else pm.georeference.to_dict(),
+        }
+
+    def _agent_calibrate_georeference(
+        self, control_points: list[dict[str, Any]], append: bool
+    ) -> dict[str, Any]:
+        """Calibrate the georeference ON the Qt main thread (for the server)."""
+        host = self._host
+        return host._agent_bridge.run_on_main(
+            lambda: host._do_agent_calibrate_georeference(control_points, append)
+        )
+
+    def _do_agent_calibrate_georeference(
+        self, control_points: list[dict[str, Any]], append: bool
+    ) -> dict[str, Any]:
+        """Main-thread body of ``calibrate_georeference`` - ONE undoable command."""
+        host = self._host
+        from open_garden_planner.agent_api.geo_tools import calibrate
+        from open_garden_planner.core.commands import SetGeoreferenceCommand
+
+        pm = host._project_manager
+        calibrated, report = calibrate(
+            pm.georeference, control_points, pm.north_angle_deg, append=append
+        )
+        cmd = SetGeoreferenceCommand(pm, calibrated)
+        host.canvas_view.command_manager.execute(cmd)
+        return {
+            "action": "calibrate_georeference",
+            "undo_description": cmd.description,
+            "georeference": calibrated.to_dict(),
+            "calibration": report,
+        }
+
     def _agent_set_parent_bed(self, item_id: str, bed_id: str | None) -> dict[str, Any]:
         """Link/unlink a plant to a bed ON the Qt main thread (for the server)."""
         host = self._host
@@ -3768,6 +3834,9 @@ class AgentHost:
             delete_vertex=host._agent_delete_vertex,
             set_species=host._agent_set_species,
             set_parent_bed=host._agent_set_parent_bed,
+            get_georeference=host._agent_get_georeference,
+            set_georeference=host._agent_set_georeference,
+            calibrate_georeference=host._agent_calibrate_georeference,
             arrange_object=host._agent_arrange_object,
             set_object_layer=host._agent_set_object_layer,
             create_layer=host._agent_create_layer,

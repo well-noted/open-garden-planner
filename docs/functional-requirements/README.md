@@ -34,7 +34,7 @@ ADR-083 addendum; `--check` runs in the test suite.
 | [garden-records.md](garden-records.md) | Garden records | FR-SOIL, FR-HARVEST, FR-PEST, FR-JOURNAL, FR-SHOP, FR-TASK | 56 |
 | [objects-layers.md](objects-layers.md) | Objects and layers | FR-OBJ, FR-LAYER, FR-STACK, FR-BED, FR-CONTAINER | 43 |
 | [plants.md](plants.md) | Plants | FR-PLANT, FR-GUILD, FR-LIB, FR-TIMELINE | 42 |
-| [precision.md](precision.md) | Precision | FR-SNAP, FR-INPUT, FR-REF, FR-MEAS | 32 |
+| [precision.md](precision.md) | Precision | FR-SNAP, FR-INPUT, FR-REF, FR-MEAS, FR-GEO | 38 |
 | [sun-shade.md](sun-shade.md) | Sun and shade | FR-SUN | 17 |
 | [ui-look.md](ui-look.md) | User interface and look | FR-UI, FR-UI-THEME, FR-UI-ICON, FR-UI-PREF, FR-UI-SIDEBAR, FR-ICON-3C, FR-VIS, FR-PLANT-ART, FR-OBJ-ART, FR-TEX, FR-I18N | 78 |
 
@@ -65,6 +65,7 @@ ADR-083 addendum; `--check` runs in the test suite.
 | FR-EXAMPLE | [files-export.md](files-export.md) | 14 | FR-EXAMPLE-15 |
 | FR-EXP | [files-export.md](files-export.md) | 8 | FR-EXP-09 |
 | FR-FILE | [files-export.md](files-export.md) | 8 | FR-FILE-09 |
+| FR-GEO | [precision.md](precision.md) | 6 | FR-GEO-07 |
 | FR-GRID | [canvas.md](canvas.md) | 5 | FR-GRID-06 |
 | FR-GROUP | [editing.md](editing.md) | 1 | FR-GROUP-02 |
 | FR-GUILD | [plants.md](plants.md) | 4 | FR-GUILD-05 |

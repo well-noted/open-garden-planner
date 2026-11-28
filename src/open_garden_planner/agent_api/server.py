@@ -70,8 +70,8 @@ from mcp.server.fastmcp.utilities.types import Image
 from pydantic import Field, StrictFloat, StrictInt
 
 from open_garden_planner.agent_api import creates as agent_creates
+from open_garden_planner.agent_api import geo_tools, queries
 from open_garden_planner.agent_api import prompts as agent_prompts
-from open_garden_planner.agent_api import queries
 from open_garden_planner.agent_api.diagnostics import diagnostics_from_records
 from open_garden_planner.agent_api.mapping import (
     layers_from_snapshot,
@@ -90,6 +90,7 @@ from open_garden_planner.agent_api.schema import (
     Diagnostic,
     ExportResult,
     GeometryResult,
+    GeoreferenceResult,
     HistoryResult,
     HistoryState,
     Layer,
@@ -554,6 +555,24 @@ def build_server(
         """
         snapshot = await anyio.to_thread.run_sync(providers.snapshot)
         return queries.nearest_objects(snapshot, x, y, k=k, type=type, raw=raw)
+
+    @mcp.tool()
+    async def get_georeference() -> dict[str, Any]:
+        """Report the plan's georeference: how scene cm map to latitude/longitude.
+
+        Returns ``configured`` (false when the plan was never georeferenced), the stored
+        anchor (origin lat/lon at origin x/y cm, scale, rotation, ground-control points,
+        the calibration affine), the plan's north angle, the canvas corners and extent in
+        (lat, lon), and the conversion status. ``fit_north_angle_deg`` / ``north_locked``
+        report whether a calibration is locked to the north angle it was fitted at (it is:
+        changing the plan's north later does not move a calibrated conversion; an
+        uncalibrated one follows the plan's north). Importing a satellite background sets the
+        anchor automatically; set_georeference / calibrate_georeference set it by hand.
+        """
+        provider = providers.get_georeference
+        if provider is None:
+            raise ValueError("this build does not expose the georeference")
+        return await anyio.to_thread.run_sync(provider)
 
     @mcp.tool()
     async def measure_distance(id_a: str, id_b: str) -> Measurement | None:
@@ -2032,6 +2051,91 @@ def build_server(
                 lambda: providers.set_species(item_id, species, apply_database_size)
             )
             return WriteResult(**result)
+
+        @mcp.tool()
+        async def set_georeference(
+            origin_lat: StrictFloat | StrictInt | None = None,
+            origin_lon: StrictFloat | StrictInt | None = None,
+            origin_x_cm: StrictFloat | StrictInt = 0.0,
+            origin_y_cm: StrictFloat | StrictInt = 0.0,
+            cm_per_meter_x: StrictFloat | StrictInt = 100.0,
+            cm_per_meter_y: StrictFloat | StrictInt | None = None,
+            rotation_deg: StrictFloat | StrictInt = 0.0,
+            clear: bool = False,
+        ) -> GeoreferenceResult:
+            """Set (or clear) the plan's georeference: the anchor between GPS and scene cm.
+
+            The WGS84 point (origin_lat, origin_lon) sits at scene (origin_x_cm,
+            origin_y_cm). cm_per_meter_x/y is the plan scale (100 = true scale; y defaults
+            to x). The plan's own north angle is applied on top, so on a north-up plan
+            +x is east and +y is north; rotation_deg is an extra clockwise turn.
+            (calibrate_georeference on a bare plan follows the same rule: rotation_deg 0,
+            the plan's north applied on top.) Replaces any previous anchor and its calibration. Pass clear=true (and no
+            origin) to remove the georeference. Numbers must be finite; latitude within
+            +-89.9, longitude within +-180. One undoable step.
+
+            Args:
+                origin_lat: Latitude of the anchor point, degrees.
+                origin_lon: Longitude of the anchor point, degrees.
+                origin_x_cm: Scene X of the anchor point, cm.
+                origin_y_cm: Scene Y of the anchor point, cm.
+                cm_per_meter_x: Plan centimetres per ground metre along x.
+                cm_per_meter_y: Same along y (defaults to cm_per_meter_x).
+                rotation_deg: Extra clockwise rotation of the mapping, degrees.
+                clear: Remove the georeference instead of setting one.
+            """
+            _require_write_auth(write_token)
+            provider = providers.set_georeference
+            if provider is None:
+                raise ValueError("this build does not support set_georeference")
+            if clear:
+                if origin_lat is not None or origin_lon is not None:
+                    raise ValueError("clear=true takes no origin_lat/origin_lon")
+                payload: dict[str, Any] | None = None
+            else:
+                if origin_lat is None or origin_lon is None:
+                    raise ValueError("origin_lat and origin_lon are required (or clear=true)")
+                payload = geo_tools.build_georeference(
+                    origin_lat=origin_lat,
+                    origin_lon=origin_lon,
+                    origin_x_cm=origin_x_cm,
+                    origin_y_cm=origin_y_cm,
+                    cm_per_meter_x=cm_per_meter_x,
+                    cm_per_meter_y=cm_per_meter_y,
+                    rotation_deg=rotation_deg,
+                ).to_dict()
+            result = await anyio.to_thread.run_sync(lambda: provider(payload))
+            return GeoreferenceResult(**result)
+
+        @mcp.tool()
+        async def calibrate_georeference(
+            control_points: list[dict[str, Any]],
+            append: bool = False,
+        ) -> GeoreferenceResult:
+            """Calibrate the georeference with ground-control points and report the error.
+
+            Each control point pairs a GPS position with the scene position it really has:
+            {"lat", "lon", "x_cm", "y_cm", optional "label"}. One point locks the
+            translation; two fit a similarity (translation, rotation, uniform scale); three
+            or more fit a least-squares 2-D affine. The reply lists every point's residual
+            error in cm and the RMS error. With no georeference yet, the first point becomes
+            the origin at true scale with rotation_deg 0, so the plan's north applies on
+            top, exactly as in set_georeference. The fit is locked to the plan's north
+            angle at that moment (reported as fit_north_angle_deg) and a later north change
+            does not skew it. append=false (default) replaces the stored control
+            points; true adds to them. At most 64 points; collinear or duplicate points
+            are rejected. One undoable step.
+
+            Args:
+                control_points: The ground-control pairs.
+                append: Keep the plan's existing control points and add these.
+            """
+            _require_write_auth(write_token)
+            provider = providers.calibrate_georeference
+            if provider is None:
+                raise ValueError("this build does not support calibrate_georeference")
+            result = await anyio.to_thread.run_sync(lambda: provider(control_points, append))
+            return GeoreferenceResult(**result)
 
         @mcp.tool()
         async def set_parent_bed(

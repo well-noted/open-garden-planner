@@ -968,3 +968,8 @@ and keeps the `QT_CORE_ONLY` modules (`core/i18n.py`, `services/task_generator.p
 `services/soil_service.py`) off the widget modules;
 the graph and scoped line/import measurements are in the audit evidence. These
 are responsibility extractions, not new domain or persistence implementations.
+
+## Plan georeference (ADR-084)
+
+- `core/georeference.py` (stdlib only) holds `PlanGeoreference`, `ControlPoint`, the projection and `fit_affine_calibration`. `ProjectManager.georeference` / `set_georeference` / `georeference_changed` hold it; `.ogp` stores it as `metadata.georeference`.
+- `core/commands.py`: `SetGeoreferenceCommand`. `agent_api/geo_tools.py` (Qt-free) builds the read view and the calibration report; `agent_host` runs the main-thread bodies; `server.py` registers `get_georeference` ungated and the two writes inside the `writes_active` block.
