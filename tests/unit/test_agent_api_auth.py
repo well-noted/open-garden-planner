@@ -129,6 +129,7 @@ WRITE_TOOL_NAMES = frozenset(
         "set_parent_bed",
         "arrange_object",
         # The plan's georeference anchor (ProjectData state): one undoable command.
+        "set_plant_recipe",
         "set_georeference",
         "calibrate_georeference",
         # US-D3.3 / US-D3.4: manual-task writes and the soil-test write. The

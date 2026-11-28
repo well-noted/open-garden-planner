@@ -20,7 +20,7 @@ ADR-083 addendum; `--check` runs in the test suite.
 | [3d/live.md](3d/live.md) | Living garden | FR-3D-LIVE | 10 |
 | [3d/look.md](3d/look.md) | 3D look, sky and motion | FR-3D-LOOK | 9 |
 | [3d/photo.md](3d/photo.md) | Photo mode | FR-3D-PHOTO | 3 |
-| [3d/plants.md](3d/plants.md) | 3D plants | FR-3D-PLANT | 8 |
+| [3d/plants.md](3d/plants.md) | 3D plants | FR-3D-PLANT, FR-RECIPE | 15 |
 | [3d/preparation.md](3d/preparation.md) | 3D scene preparation | FR-3D-PREP | 2 |
 | [3d/selection.md](3d/selection.md) | 3D selection | FR-3D-SELECT | 5 |
 | [3d/tour.md](3d/tour.md) | Camera tours | FR-3D-TOUR | 5 |
@@ -84,6 +84,7 @@ ADR-083 addendum; `--check` runs in the test suite.
 | FR-PEST | [garden-records.md](garden-records.md) | 8 | FR-PEST-09 |
 | FR-PLANT | [plants.md](plants.md) | 24 | FR-PLANT-27 |
 | FR-PLANT-ART | [ui-look.md](ui-look.md) | 5 | FR-PLANT-ART-06 |
+| FR-RECIPE | [3d/plants.md](3d/plants.md) | 7 | FR-RECIPE-08 |
 | FR-REF | [precision.md](precision.md) | 6 | FR-REF-07 |
 | FR-SAFETY | [files-export.md](files-export.md) | 4 | FR-SAFETY-05 |
 | FR-SHOP | [garden-records.md](garden-records.md) | 8 | FR-SHOP-09 |

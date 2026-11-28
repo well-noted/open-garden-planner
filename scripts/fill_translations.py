@@ -28,6 +28,7 @@ from scripts.translations_l4 import DE as _L4_TRANSLATIONS
 from scripts.translations_l5 import DE as _L5_TRANSLATIONS
 from scripts.translations_l6 import DE as _L6_TRANSLATIONS
 from scripts.translations_l7 import DE as _L7_TRANSLATIONS
+from scripts.translations_recipes import DE as _RECIPES_TRANSLATIONS
 from scripts.translations_showcase import DE as _SHOWCASE_TRANSLATIONS
 from scripts.translations_sun_map import DE as _SUN_MAP_TRANSLATIONS
 from scripts.translations_units_prefs import DE as _UNITS_PREFS_TRANSLATIONS
@@ -3626,6 +3627,10 @@ for _ctx, _strings in _EXPORTS_TRANSLATIONS.items():
 
 # ── Examples' showcase state: status line, empty seed inventory, folded sun rows (#795) ──
 for _ctx, _strings in _EXAMPLES_TRANSLATIONS.items():
+    TRANSLATIONS.setdefault(_ctx, {}).update(_strings)
+
+# ── Custom plant recipes (#1040) ──
+for _ctx, _strings in _RECIPES_TRANSLATIONS.items():
     TRANSLATIONS.setdefault(_ctx, {}).update(_strings)
 
 # ── The plan georeference (#1041) ──

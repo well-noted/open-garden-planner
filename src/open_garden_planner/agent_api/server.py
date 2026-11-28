@@ -70,7 +70,7 @@ from mcp.server.fastmcp.utilities.types import Image
 from pydantic import Field, StrictFloat, StrictInt
 
 from open_garden_planner.agent_api import creates as agent_creates
-from open_garden_planner.agent_api import geo_tools, queries
+from open_garden_planner.agent_api import geo_tools, queries, recipe_tools
 from open_garden_planner.agent_api import prompts as agent_prompts
 from open_garden_planner.agent_api.diagnostics import diagnostics_from_records
 from open_garden_planner.agent_api.mapping import (
@@ -78,6 +78,7 @@ from open_garden_planner.agent_api.mapping import (
     plan_summary_from_snapshot,
 )
 from open_garden_planner.agent_api.providers import AgentProviders
+from open_garden_planner.agent_api.recipe_tools import RecipeTarget
 from open_garden_planner.agent_api.render import (
     DEFAULT_IMAGE_PX,
     MAX_IMAGE_PX,
@@ -555,6 +556,19 @@ def build_server(
         """
         snapshot = await anyio.to_thread.run_sync(providers.snapshot)
         return queries.nearest_objects(snapshot, x, y, k=k, type=type, raw=raw)
+
+    @mcp.tool()
+    async def list_plant_archetypes() -> dict[str, Any]:
+        """List what a custom 3D plant recipe may contain (read-only).
+
+        Returns the plant archetypes (canopy tree, mound bush, conifer, palm, ...),
+        the valid palette / blossom / bark / crown-shape / leaf-shape keys, and the
+        field schema with min, max and default for every numeric recipe field
+        (crown, branching including multi-stem and fork settings, leaf), plus worked
+        examples (a V-forked leaning tree; a bush-form citrus). Use it to write a valid
+        ``recipe`` for set_plant_recipe after studying a photo or botanical description.
+        """
+        return recipe_tools.plant_archetype_catalogue()
 
     @mcp.tool()
     async def get_georeference() -> dict[str, Any]:
@@ -2050,6 +2064,44 @@ def build_server(
             result = await anyio.to_thread.run_sync(
                 lambda: providers.set_species(item_id, species, apply_database_size)
             )
+            return WriteResult(**result)
+
+        @mcp.tool()
+        async def set_plant_recipe(
+            item_id: str,
+            recipe: dict[str, Any] | None = None,
+            target: RecipeTarget = "instance",
+        ) -> WriteResult:
+            """Set (or clear) the custom 3D model recipe of one plant.
+
+            Lets you describe a specimen from a photo or a botanical description -- a
+            V-forked mesquite, a bush-form citrus instead of a lollipop standard, a
+            canopy leaning away from a wall -- and have the 3D view grow it. Call
+            list_plant_archetypes first for the valid values and bounds. Send only the
+            fields that differ from the species default; crown / branching / leaf merge
+            field by field. The recipe is validated strictly (unknown fields, out-of-range
+            numbers, NaN/Inf and booleans-as-numbers are rejected) before anything changes.
+
+            target: 'instance' = this plant only; 'species' = THIS plant's own species
+            snapshot only (other plants of the species are untouched); 'plan_species' =
+            every plant of that species on the plan; 'library' = this plant's species
+            snapshot, and also the matching species in the local custom plant library.
+            recipe=null clears the target's recipe.
+
+            One undoable step (Ctrl+Z reverses it). Fails if the object is not a plant,
+            is on a locked layer, is a group member or journal pin, or if the recipe is
+            invalid.
+
+            Args:
+                item_id: The plant's stable UUID (from list_objects/get_object).
+                recipe: The recipe object, or null to clear.
+                target: Where to store it, as described above.
+            """
+            _require_write_auth(write_token)
+            provider = providers.set_plant_recipe
+            if provider is None:
+                raise ValueError("this build does not support set_plant_recipe")
+            result = await anyio.to_thread.run_sync(lambda: provider(item_id, recipe, target))
             return WriteResult(**result)
 
         @mcp.tool()

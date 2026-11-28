@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import datetime
 import logging
 import math
@@ -2943,6 +2944,195 @@ class AgentHost:
         }
 
 
+    # --- custom 3D plant recipes ---------------------------------------------
+
+    def _agent_set_plant_recipe(
+        self, item_id: str, recipe: dict[str, Any] | None, target: str
+    ) -> dict[str, Any]:
+        """Set a plant's custom 3D recipe ON the Qt main thread (for the server)."""
+        host = self._host
+        return host._agent_bridge.run_on_main(
+            lambda: host._do_agent_set_plant_recipe(item_id, recipe, target)
+        )
+
+    def _do_agent_set_plant_recipe(
+        self, item_id: str, recipe: dict[str, Any] | None, target: str
+    ) -> dict[str, Any]:
+        """Main-thread body of ``set_plant_recipe`` - ONE undoable ``SetPlantRecipeCommand``.
+
+        The recipe is validated strictly (``traits3d.validate_traits3d_override``) before
+        any state is touched. It is an appearance edit: it changes no footprint, so unlike
+        ``set_species`` it needs no ``_agent_require_unconstrained`` - but it shares the
+        ``_agent_resolve_plant`` chokepoint, which refuses a non-plant, a group member, a
+        journal pin and an item on a locked layer. ``library`` additionally mirrors the
+        recipe into the matching custom-library species inside the same command, so Ctrl+Z
+        restores both.
+        """
+        host = self._host
+        from open_garden_planner.agent_api.recipe_tools import RECIPE_TARGETS
+        from open_garden_planner.core.commands import SetPlantRecipeCommand
+        from open_garden_planner.core.plant_art.traits3d import validate_traits3d_override
+
+        if target not in RECIPE_TARGETS:
+            raise ValueError(f"target must be one of {list(RECIPE_TARGETS)}, got {target!r}")
+        clean = validate_traits3d_override(recipe)  # ValueError names the offending field
+        item = host._agent_resolve_plant(item_id, "set_plant_recipe")
+
+        if target == "plan_species":
+            return self._agent_set_plan_species_recipe(item_id, item, clean)
+
+        command_target = "instance" if target == "instance" else "species"
+        if command_target == "species" and not isinstance(item.metadata.get("plant_species"), dict):
+            raise ValueError(
+                f"{item_id} has no species record to hold a recipe; call set_species first "
+                "or use target='instance'."
+            )
+        container = item.metadata.get(
+            "plant_instance" if command_target == "instance" else "plant_species"
+        )
+        current = container.get("traits3d_override") if isinstance(container, dict) else None
+        on_apply = (
+            host._agent_library_recipe_writer(item.metadata["plant_species"], clean)
+            if target == "library"
+            else None
+        )
+        if clean == (current or None) and target != "library":
+            raise ValueError(f"{item_id} already has this recipe; nothing to change.")
+        cmd = SetPlantRecipeCommand(item, clean, target=command_target, on_apply=on_apply)
+        host.canvas_view.command_manager.execute(cmd)
+        cx, cy = host._agent_item_center(item)
+        return {
+            "item_id": item_id,
+            "action": "set_plant_recipe",
+            "undo_description": cmd.description,
+            "x": cx,
+            "y": cy,
+        }
+
+    @staticmethod
+    def _recipe_species_names(data: Any) -> tuple[str, str]:
+        """(scientific, common) names, lower-cased, of a species dict or object."""
+        get = data.get if isinstance(data, dict) else lambda k, d="": getattr(data, k, d)
+        return (
+            str(get("scientific_name", "") or "").strip().lower(),
+            str(get("common_name", "") or "").strip().lower(),
+        )
+
+    @classmethod
+    def _recipe_species_match(cls, a: Any, b: Any) -> bool:
+        """Whether two species records name the same species (needs a non-empty name).
+
+        The scientific name decides when both have one, else the common name.
+        """
+        a_sci, a_common = cls._recipe_species_names(a)
+        b_sci, b_common = cls._recipe_species_names(b)
+        if a_sci and b_sci:
+            return a_sci == b_sci
+        return bool(a_common) and a_common == b_common
+
+    def _agent_set_plan_species_recipe(
+        self, item_id: str, item: Any, clean: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """``plan_species`` target: every plant of ``item``'s species on the plan, ONE undo step."""
+        host = self._host
+        from open_garden_planner.core.commands import CompoundCommand, SetPlantRecipeCommand
+        from open_garden_planner.ui.canvas.items import GardenItemMixin
+
+        species = item.metadata.get("plant_species")
+        if not isinstance(species, dict) or not any(self._recipe_species_names(species)):
+            raise ValueError(
+                f"{item_id} has no named species record to match other plants by; call "
+                "set_species first or use target='instance'."
+            )
+        commands: list[Any] = []
+        for other in host.canvas_scene.items():
+            if not isinstance(other, GardenItemMixin) or not is_plant_type(other.object_type):
+                continue
+            theirs = other.metadata.get("plant_species")
+            if not isinstance(theirs, dict) or not self._recipe_species_match(species, theirs):
+                continue
+            try:  # skips group members and locked layers, as the single-plant targets refuse them
+                host._agent_resolve_plant(str(other.item_id), "set_plant_recipe")
+            except ValueError:
+                continue
+            if clean == (theirs.get("traits3d_override") or None):
+                continue
+            commands.append(SetPlantRecipeCommand(other, clean, target="species"))
+        if not commands:
+            raise ValueError("every matching plant already has this recipe; nothing to change.")
+        cmd = CompoundCommand(commands, QCoreApplication.translate("Commands", "Set plant 3D recipe"))
+        host.canvas_view.command_manager.execute(cmd)
+        cx, cy = host._agent_item_center(item)
+        return {
+            "item_id": item_id,
+            "action": "set_plant_recipe",
+            "undo_description": cmd.description,
+            "x": cx,
+            "y": cy,
+        }
+
+    def _agent_library_recipe_writer(
+        self, species: dict[str, Any], new_value: dict[str, Any] | None
+    ) -> Any:
+        """A callback that mirrors a recipe into the custom-library species matching ``species``.
+
+        Raises ``ValueError`` now (before any change) when the library has no such species.
+        """
+        from open_garden_planner.services.plant_library import get_plant_library
+
+        # The library keys its entries by their own id (``source_id``), so a species is
+        # matched by name: the scientific name when both have one, else the common name.
+        # An unnamed species can match nothing, and a name shared by several entries is
+        # ambiguous - both are refused rather than writing to whichever came first.
+        wanted_sci, wanted_common = self._recipe_species_names(species)
+        label = wanted_sci or wanted_common
+        if not label:
+            raise ValueError(
+                "the species has no scientific or common name to look up in the custom "
+                "plant library; use target='species'."
+            )
+        library = get_plant_library()
+        matches = [
+            (plant_id, plant)
+            for plant_id, plant in library.get_all_plants()
+            if self._recipe_species_match(species, plant)
+        ]
+        if not matches:
+            raise ValueError(
+                f"no species named {label!r} is in the custom plant library; add it there "
+                "first or use target='species'."
+            )
+        if len(matches) > 1:
+            raise ValueError(
+                f"{len(matches)} custom-library species match {label!r} "
+                f"({', '.join(sorted(pid for pid, _ in matches))}); rename or remove the "
+                "duplicates, or use target='species'."
+            )
+        match = matches[0]
+        plant_id, plant = match
+        prior = None if plant.traits3d_override is None else dict(plant.traits3d_override)
+
+        def write(applying: bool) -> None:
+            # Re-fetch: the user may have edited or removed the entry since the call, and
+            # only the recipe is ours to change. Undo restores the LIBRARY's own prior value.
+            current = library.get_plant(plant_id)
+            if current is None:
+                return
+            # A copy: the library rolls back to ITS object if the write fails.
+            fresh = copy.deepcopy(current)
+            value = new_value if applying else prior
+            fresh.traits3d_override = None if value is None else dict(value)
+            try:
+                library.update_plant_checked(plant_id, fresh)
+            except OSError as exc:
+                # Raised BEFORE the command touches the plan (see SetPlantRecipeCommand),
+                # so a failed write leaves plan, library and undo history as they were.
+                raise ValueError(
+                    f"the custom plant library cannot be saved ({exc}); nothing changed."
+                ) from exc
+
+        return write
+
     # --- georeference ----------------------------------------------------------
 
     def _agent_get_georeference(self) -> dict[str, Any]:
@@ -3837,6 +4027,7 @@ class AgentHost:
             get_georeference=host._agent_get_georeference,
             set_georeference=host._agent_set_georeference,
             calibrate_georeference=host._agent_calibrate_georeference,
+            set_plant_recipe=host._agent_set_plant_recipe,
             arrange_object=host._agent_arrange_object,
             set_object_layer=host._agent_set_object_layer,
             create_layer=host._agent_create_layer,

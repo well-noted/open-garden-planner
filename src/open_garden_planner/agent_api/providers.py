@@ -246,6 +246,9 @@ class AgentProviders:
             The fit is locked to the plan's north angle at that moment
             (``fit_north_angle_deg``); a bare plan starts at ``rotation_deg`` 0, as
             ``set_georeference`` does.
+        set_plant_recipe: **Write.** Sets or clears a custom 3D recipe on one plant
+            (``instance`` / ``species`` / ``plan_species`` / ``library``); one undoable
+            ``SetPlantRecipeCommand``.
         set_parent_bed: **Write (D2.3).** Links a plant to a bed, or detaches it
             when ``bed_id`` is ``None`` — a link change only, the plant does not
             move. Takes ``(item_id, bed_id)``; runs one undoable
@@ -421,3 +424,5 @@ class AgentProviders:
     set_georeference: Callable[[dict[str, Any] | None], dict[str, Any]] | None = None
     # (control_points, append) -> one SetGeoreferenceCommand + the per-point residuals.
     calibrate_georeference: Callable[[list[dict[str, Any]], bool], dict[str, Any]] | None = None
+    # (item_id, recipe or None to clear, target) -> one SetPlantRecipeCommand.
+    set_plant_recipe: Callable[[str, dict[str, Any] | None, str], dict[str, Any]] | None = None

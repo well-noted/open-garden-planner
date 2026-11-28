@@ -519,6 +519,7 @@ class WriteResult(BaseModel):
         "rotate",
         "set_species",
         "set_parent_bed",
+        "set_plant_recipe",
         "set_position",
         "set_vertex",
         "add_vertex",

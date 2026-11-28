@@ -973,3 +973,9 @@ are responsibility extractions, not new domain or persistence implementations.
 
 - `core/georeference.py` (stdlib only) holds `PlanGeoreference`, `ControlPoint`, the projection and `fit_affine_calibration`. `ProjectManager.georeference` / `set_georeference` / `georeference_changed` hold it; `.ogp` stores it as `metadata.georeference`.
 - `core/commands.py`: `SetGeoreferenceCommand`. `agent_api/geo_tools.py` (Qt-free) builds the read view and the calibration report; `agent_host` runs the main-thread bodies; `server.py` registers `get_georeference` ungated and the two writes inside the `writes_active` block.
+
+## Custom plant recipes (ADR-085)
+
+- `core/plant_art/traits3d.py`: the bounded recipe model, `validate_traits3d_override`, `merge_overrides`, `layered_recipe_json`. `core/plant_art/recipe_edit.py`: the Properties panel's edit helpers and the 2D `recipe_tint_hex`. `models/plant_data.py` carries `traits3d_override` on `PlantSpeciesData` and `PlantInstance` (structure only).
+- `core/commands.py`: `SetPlantRecipeCommand`. `agent_api/recipe_tools.py` (Qt-free) builds the archetype catalogue; `agent_host` runs the main-thread bodies; `server.py` registers `list_plant_archetypes` ungated and `set_plant_recipe` inside the `writes_active` block.
+
