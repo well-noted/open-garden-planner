@@ -288,10 +288,15 @@ def test_the_cache_key_carries_the_recipe_so_an_edit_can_never_serve_the_old_mes
     first = forge_plant(OAK, 600, 250, seed=3, cache=cache)
     with_a = forge_plant(OAK, 600, 250, seed=3, cache=cache, traits_override_json=a)
     with_b = forge_plant(OAK, 600, 250, seed=3, cache=cache, traits_override_json=b)
-    assert len({id(first), id(with_a), id(with_b)}) == 3 and len(cache) == 3
-    assert forge_plant(OAK, 600, 250, seed=3, cache=cache, traits_override_json=a) is with_a
-    assert forge_plant(OAK, 600, 250, seed=3, cache=cache) is first
-    assert cache.hits == 2
+    # one cache entry per recipe: the three calls built three meshes, not one
+    assert len(cache) == 3
+    assert len({_positions(first), _positions(with_a), _positions(with_b)}) == 3
+    # (a result is stretched from its size bucket, so identity is not the signal: the
+    # cache's own hit counter is)
+    again_a = forge_plant(OAK, 600, 250, seed=3, cache=cache, traits_override_json=a)
+    again = forge_plant(OAK, 600, 250, seed=3, cache=cache)
+    assert _positions(again_a) == _positions(with_a) and _positions(again) == _positions(first)
+    assert cache.hits == 2 and len(cache) == 3
 
 
 def test_a_corrupt_recipe_json_forges_the_bundled_plant() -> None:
