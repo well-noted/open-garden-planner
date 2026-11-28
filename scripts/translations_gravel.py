@@ -1,4 +1,5 @@
-"""German, Spanish, French and Russian targets for the gravel colour row (#1046).
+"""German, Spanish, French and Russian targets for the gravel colour row and the
+mulch surface (#1046).
 
 Russian has no fill script: its targets are entered in the ``.ts`` file when the
 catalogs are updated. They are kept here so the four languages stay together.
@@ -12,7 +13,14 @@ DE = {
         "Yellow": "Gelb",
         "Tan": "Sandbraun",
         "Custom": "Benutzerdefiniert",
+        "Black": "Schwarz",
+        "Cedar": "Zeder",
+        "Mulch Type:": "Mulchart:",
+        "Pine": "Kiefer",
     },
+    "CanvasView": {"Mulch": "Mulch"},
+    "GalleryData": {"Mulch": "Mulch"},
+    "ObjectType": {"Mulch": "Mulch"},
 }
 
 ES = {
@@ -23,7 +31,14 @@ ES = {
         "Yellow": "Amarillo",
         "Tan": "Beige",
         "Custom": "Personalizado",
+        "Black": "Negro",
+        "Cedar": "Cedro",
+        "Mulch Type:": "Tipo de mantillo:",
+        "Pine": "Pino",
     },
+    "CanvasView": {"Mulch": "Mantillo"},
+    "GalleryData": {"Mulch": "Mantillo"},
+    "ObjectType": {"Mulch": "Mantillo"},
 }
 
 FR = {
@@ -34,7 +49,14 @@ FR = {
         "Yellow": "Jaune",
         "Tan": "Beige",
         "Custom": "Personnalisé",
+        "Black": "Noir",
+        "Cedar": "Cèdre",
+        "Mulch Type:": "Type de paillis :",
+        "Pine": "Pin",
     },
+    "CanvasView": {"Mulch": "Paillis"},
+    "GalleryData": {"Mulch": "Paillis"},
+    "ObjectType": {"Mulch": "Paillis"},
 }
 
 RU = {
@@ -45,5 +67,12 @@ RU = {
         "Yellow": "Жёлтый",
         "Tan": "Песочный",
         "Custom": "Пользовательский",
+        "Black": "Чёрный",
+        "Cedar": "Кедр",
+        "Mulch Type:": "Тип мульчи:",
+        "Pine": "Сосна",
     },
+    "CanvasView": {"Mulch": "Мульча"},
+    "GalleryData": {"Mulch": "Мульча"},
+    "ObjectType": {"Mulch": "Мульча"},
 }
