@@ -29,6 +29,7 @@ _NAMES = {
     "Saguaro": ("Saguaro", "Saguaro", "Сагуаро"),
     "Tipu Tree": ("Tipubaum", "Tipa", "Типуана"),
     "Orchid Tree": ("Orchideenbaum", "Árbol orquídea", "Орхидейное дерево"),
+    "Neem": ("Niembaum", "Nim", "Ним"),
     "Oleander": ("Oleander", "Adelfa", "Олеандр"),
     "Blue Palo Verde": ("Blauer Palo Verde", "Palo verde azul", "Паловерде голубой"),
     "Desert Ironwood": ("Wüsten-Eisenholz", "Palo fierro", "Пустынное железное дерево"),
@@ -64,6 +65,7 @@ RU = {"GalleryData": {k: v[2] for k, v in _NAMES.items()}}
 
 # French names, by source name (kept apart from ``_NAMES`` so the three older columns stay as shipped).
 _FR_NAMES = {
+    "Neem": "Margousier",
     "Pomegranate": "Grenadier",
     "Date Palm": "Palmier dattier",
     "Jujube": "Jujubier",
