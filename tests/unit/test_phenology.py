@@ -693,9 +693,14 @@ def test_bloom_hardiness_has_one_source_the_bundled_record() -> None:
             if not name:
                 continue
             sprite = resolve_sprite("PERENNIAL", name)
-            if sprite is not None and sprite.group == "species":
+            if sprite is None:
+                continue
+            # The first name that resolves is the one the canvas draws: a record whose
+            # common name takes a category look (Roselle, a tender annual) is not the
+            # species sprite its scientific name would also match (Hibiscus).
+            if sprite.group == "species":
                 records.setdefault(sprite.name, []).append(record)
-                break
+            break
 
     hardy = {stem for stem in SPECIES if traits_for(SpriteRef("species", stem)).frost_hardy_bloom}
     assert hardy, "the hardy set is empty"
