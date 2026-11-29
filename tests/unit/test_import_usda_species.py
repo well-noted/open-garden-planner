@@ -153,5 +153,6 @@ def test_fetch_is_rate_limited_and_cached(imp: ModuleType, tmp_path: Path) -> No
 
 
 def test_species_file_matches_importer_formatting(imp: ModuleType) -> None:
-    raw = imp.SPECIES_JSON.read_bytes().decode("utf-8")
+    # compared without line endings: a Windows checkout may convert LF to CRLF
+    raw = imp.SPECIES_JSON.read_bytes().decode("utf-8").replace("\r\n", "\n")
     assert imp.dumps(json.loads(raw)) == raw

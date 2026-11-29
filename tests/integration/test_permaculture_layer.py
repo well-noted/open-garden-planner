@@ -59,7 +59,7 @@ def test_drop_edit_undo_roundtrip_filter_preset(qtbot, tmp_path):
     dialog = PlantSearchDialog(PlantAPIManager())
     qtbot.addWidget(dialog)
     dialog.trait_filters.function_buttons["nitrogen_fixer"].setChecked(True)
-    assert dialog.results_list.count() == 4
+    assert dialog.results_list.count() == 7  # the 4 legumes + 3 Arizona fixers (mesquite, cowpea, tepary bean)
     dialog.reject()
 
 
