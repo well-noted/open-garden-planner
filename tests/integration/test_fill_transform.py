@@ -15,6 +15,7 @@ from PyQt6.QtGui import QBrush, QColor, QImage, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QDoubleSpinBox,
     QGraphicsScene,
+    QLabel,
     QPushButton,
 )
 
@@ -124,9 +125,10 @@ def test_a_sprite_gets_no_pattern_transform_rows(qtbot) -> None:
     panel = _panel(CommandManager())
     panel.set_selected_items([tree])
 
-    assert not [
-        spin for spin in panel.findChildren(QDoubleSpinBox) if spin.suffix() == "°"
-    ], "a sprite must not offer an inert Pattern Angle"
+    # (a plant's 3D Recipe section has its own degree field, the canopy lean: tell the
+    # pattern rows apart by their label, not by the unit)
+    labels = [label.text() for label in panel.findChildren(QLabel)]
+    assert "Pattern Angle:" not in labels, "a sprite must not offer an inert Pattern Angle"
 
 
 def test_a_textured_path_shows_and_edits_the_transform(qtbot) -> None:
